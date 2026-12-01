@@ -1,0 +1,10 @@
+package com.example.workflow.security;
+import com.example.workflow.entity.Role; import com.example.workflow.repository.AdminAccountRepository; import com.example.workflow.repository.ManagerAccountRepository; import com.example.workflow.repository.UserRepository; import jakarta.servlet.*; import jakarta.servlet.http.*; import org.springframework.security.authentication.UsernamePasswordAuthenticationToken; import org.springframework.security.core.authority.SimpleGrantedAuthority; import org.springframework.security.core.context.SecurityContextHolder; import org.springframework.stereotype.Component; import org.springframework.web.filter.OncePerRequestFilter; import java.io.IOException; import java.util.List;
+@Component
+public class JwtFilter extends OncePerRequestFilter{
+ private final JwtService jwt; private final UserRepository users; private final AdminAccountRepository admins; private final ManagerAccountRepository managers; public JwtFilter(JwtService j,UserRepository u,AdminAccountRepository a,ManagerAccountRepository m){jwt=j;users=u;admins=a;managers=m;}
+ @Override protected void doFilterInternal(HttpServletRequest req,HttpServletResponse res,FilterChain chain)throws ServletException,IOException{
+  String h=req.getHeader("Authorization"); if(h!=null&&h.startsWith("Bearer "))try{var user=users.findByEmailIgnoreCase(jwt.subject(h.substring(7))).filter(x->x.isActive()).orElse(null);if(user!=null){boolean roleAccountActive=user.getRole()==Role.ADMIN?admins.findByEmailIgnoreCase(user.getEmail()).map(a->a.isActive()&&a.getUser().getId().equals(user.getId())).orElse(false):user.getRole()==Role.MANAGER?managers.findByEmailIgnoreCase(user.getEmail()).map(a->a.isActive()&&a.getUser().getId().equals(user.getId())).orElse(false):true;if(roleAccountActive)SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user.getEmail(),null,List.of(new SimpleGrantedAuthority("ROLE_"+user.getRole()))));}}catch(RuntimeException ignored){SecurityContextHolder.clearContext();}
+  chain.doFilter(req,res);
+ }
+}

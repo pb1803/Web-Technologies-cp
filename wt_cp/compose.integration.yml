@@ -1,0 +1,15 @@
+services:
+  mysql-it:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: workpilot_it
+      MYSQL_USER: workpilot_it
+      MYSQL_PASSWORD: workpilot_it_only
+      MYSQL_ROOT_PASSWORD: workpilot_it_root_only
+    ports:
+      - "127.0.0.1:3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pworkpilot_it_root_only"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
